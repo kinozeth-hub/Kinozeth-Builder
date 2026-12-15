@@ -7,6 +7,11 @@ on:
         description: "Storyboard JSON file to build"
         required: true
         default: "storyboard_ep2.json"
+      skip_download:
+        description: "Skip YouTube download (use uploaded videos in repo)"
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   build:
@@ -29,20 +34,30 @@ jobs:
           python -m pip install --upgrade pip
           pip install edge-tts yt-dlp
 
-      - name: Download source trailers from storyboard URLs
+      - name: Prepare or download source trailers
         env:
           STORYBOARD: ${{ github.event.inputs.storyboard }}
+          SKIP_DL: ${{ github.event.inputs.skip_download }}
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           python - << 'EOF'
-          import json, os, subprocess
+          import json, os, shutil, subprocess
 
           sb = os.environ["STORYBOARD"]
+          skip_dl = os.environ.get("SKIP_DL", "false").lower() == "true"
+
           with open(sb, "r", encoding="utf-8") as f:
               cfg = json.load(f)
 
           sources = cfg.get("sources", {})
           urls = cfg.get("urls", {})
+
+          repo_files = {}
+          for root, _, files in os.walk("."):
+              if ".git" in root:
+                  continue
+              for fn in files:
+                  repo_files[fn.lower()] = os.path.join(root, fn)
 
           cookies_data = os.environ.get("YT_COOKIES", "").strip()
           cookies_args = []
@@ -51,10 +66,20 @@ jobs:
                   cf.write(cookies_data)
               cookies_args = ["--cookies", "yt_cookies.txt"]
 
-          for key, url in urls.items():
-              out_file = sources.get(key)
-              if not out_file or os.path.exists(out_file):
+          for key, out_file in sources.items():
+              if os.path.exists(out_file):
+                  print(f"Found local file: {out_file}")
                   continue
+              match = repo_files.get(os.path.basename(out_file).lower())
+              if match:
+                  print(f"Found in subfolder: {match} -> copying to {out_file}")
+                  shutil.copy2(match, out_file)
+                  continue
+              if skip_dl:
+                  raise FileNotFoundError(f"Missing {out_file} in repo! Files found: {list(repo_files.keys())}")
+              url = urls.get(key)
+              if not url:
+                  raise FileNotFoundError(f"Missing {out_file} and no URL provided.")
               print(f"Downloading {key} -> {out_file} ...")
               cmd = [
                   "yt-dlp",

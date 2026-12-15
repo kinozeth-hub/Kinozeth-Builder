@@ -1,0 +1,211 @@
+{
+  "title": "Winter 2027 Anime Is INSANE \u2014 7 Must-Watch Shows",
+  "output_mp4": "Kinozeth_Ep2_Winter2027_Anime.mp4",
+  "output_srt": "Kinozeth_Ep2_Winter2027_Subtitles.srt",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "rate": "+4%",
+  "bgm_path": "bgm.mp3",
+  "bgm_db": -24,
+  "logo_path": "Kinozeth_Icon_Only_4K.png",
+  "logo_opacity": 0.45,
+  "logo_width": 120,
+  "end_screen_path": "Kinozeth_End_Screen.mp4",
+  "caption_until_sec": 18.0,
+  "theme_color": "#E11D48",
+  "show_progress_bar": true,
+  "sources": {
+    "opm": "opm_s3p2.mp4",
+    "onepiece": "the_one_piece.mp4",
+    "sakamoto": "sakamoto_s2.mp4",
+    "mashle": "mashle_s3.mp4",
+    "sekiro": "sekiro.mp4",
+    "shangrila": "shangri_la_s3.mp4",
+    "sss": "sss_revival.mp4"
+  },
+  "scenes": [
+    {
+      "source": "opm",
+      "start": "00:08.0",
+      "effect": "zoom_in",
+      "transition": "flash",
+      "text": "Winter 2027 might be the most stacked anime season of the entire decade."
+    },
+    {
+      "source": "sakamoto",
+      "start": "00:15.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "Between massive returning juggernauts and brand-new dark fantasy adaptations, your watchlist is about to explode."
+    },
+    {
+      "source": "onepiece",
+      "start": "00:10.0",
+      "effect": "zoom_out",
+      "transition": "flash",
+      "text": "Here are 7 must-watch Winter 2027 anime you cannot afford to miss."
+    },
+    {
+      "source": "sss",
+      "start": "00:06.0",
+      "effect": "zoom_in",
+      "transition": "fade",
+      "text": "Starting at number 7: SSS-Class Revival Hunter, dropping in January 2027."
+    },
+    {
+      "source": "sss",
+      "start": "00:22.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "Adapted from the hit Korean webtoon, it follows a weak hunter who steals the ultimate power: rewinding time every time he dies."
+    },
+    {
+      "source": "sss",
+      "start": "00:38.0",
+      "effect": "zoom_out",
+      "transition": "cut",
+      "text": "If you loved Solo Leveling, this tower-climbing revenge story is easily the biggest sleeper hit of the season."
+    },
+    {
+      "source": "shangrila",
+      "start": "00:12.0",
+      "effect": "zoom_in",
+      "transition": "flash",
+      "text": "Number 6: Shangri-La Frontier Season 3, premiering January 10th."
+    },
+    {
+      "source": "shangrila",
+      "start": "00:30.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "C2C is back with a full two-cour run, throwing Sunraku straight into the Global Games Competition arc."
+    },
+    {
+      "source": "shangrila",
+      "start": "00:48.0",
+      "effect": "zoom_in",
+      "transition": "cut",
+      "text": "Expect even faster boss fights and some of the cleanest sakuga animation on TV this winter."
+    },
+    {
+      "source": "sekiro",
+      "start": "00:10.0",
+      "effect": "zoom_out",
+      "transition": "fade",
+      "text": "Number 5: Sekiro: No Defeat, launching on Crunchyroll in January."
+    },
+    {
+      "source": "sekiro",
+      "start": "00:28.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "This eight-episode series adapts FromSoftware's legendary game using fully hand-drawn animation."
+    },
+    {
+      "source": "sekiro",
+      "start": "00:45.0",
+      "effect": "zoom_in",
+      "transition": "cut",
+      "text": "Early sneak peeks already stole the show with brutal swordplay and dark Sengoku-era atmosphere."
+    },
+    {
+      "source": "mashle",
+      "start": "00:14.0",
+      "effect": "zoom_in",
+      "transition": "flash",
+      "text": "Number 4: Mashle: Magic and Muscles Season 3, hitting Crunchyroll on January 9th."
+    },
+    {
+      "source": "mashle",
+      "start": "00:34.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "A-1 Pictures returns for the Divine Visionary Final Exam arc, where Mash finally collides with Innocent Zero's deadliest forces."
+    },
+    {
+      "source": "mashle",
+      "start": "00:55.0",
+      "effect": "zoom_out",
+      "transition": "cut",
+      "text": "The comedy is still unhinged, but the action stakes just hit an all-time high."
+    },
+    {
+      "source": "sakamoto",
+      "start": "00:24.0",
+      "effect": "zoom_in",
+      "transition": "flash",
+      "text": "Number 3: Sakamoto Days Season 2, streaming on Netflix starting January 18th."
+    },
+    {
+      "source": "sakamoto",
+      "start": "00:42.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "The main trailer already exploded past two point seven million views, and for good reason."
+    },
+    {
+      "source": "sakamoto",
+      "start": "00:58.0",
+      "effect": "zoom_out",
+      "transition": "cut",
+      "text": "Sakamoto and Shin go undercover inside the JCC assassin academy\u2014where every single classmate is a trained killer."
+    },
+    {
+      "source": "onepiece",
+      "start": "00:18.0",
+      "effect": "zoom_in",
+      "transition": "fade",
+      "text": "Number 2: The One Piece by WIT Studio, dropping all seven episodes on Netflix on February 4th."
+    },
+    {
+      "source": "onepiece",
+      "start": "00:35.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "Directed by Attack on Titan's Masashi Koizuka, this ground-up remake reimagines the East Blue Saga with modern animation and zero filler."
+    },
+    {
+      "source": "onepiece",
+      "start": "00:50.0",
+      "effect": "zoom_out",
+      "transition": "cut",
+      "text": "Whether you've watched a thousand episodes or zero, this is the easiest way to experience Luffy's journey."
+    },
+    {
+      "source": "opm",
+      "start": "00:18.0",
+      "effect": "zoom_in",
+      "transition": "flash",
+      "text": "And at number 1: One-Punch Man Season 3, Part 2, premiering January 9th."
+    },
+    {
+      "source": "opm",
+      "start": "00:35.0",
+      "effect": "none",
+      "transition": "cut",
+      "text": "The Monster Association war finally reaches its climax\u2014bringing the long-awaited showdown between Saitama and Garou to the screen."
+    },
+    {
+      "source": "opm",
+      "start": "00:50.0",
+      "effect": "zoom_out",
+      "transition": "cut",
+      "text": "With JAM Project back on the opening theme, this is the battle anime fans have waited years to see."
+    },
+    {
+      "source": "sakamoto",
+      "start": "01:05.0",
+      "effect": "zoom_in",
+      "transition": "flash",
+      "text": "Which Winter 2027 anime are you hyping the most? Drop your number one pick in the comments, and subscribe to Kinozeth for weekly breakdowns."
+    }
+  ],
+  "urls": {
+    "opm": "https://www.youtube.com/watch?v=sXrTF3UjawA",
+    "onepiece": "https://www.youtube.com/watch?v=Dh8wBxUv3Is",
+    "sakamoto": "https://www.youtube.com/watch?v=EwWkyHaSmkE",
+    "mashle": "https://www.youtube.com/watch?v=RBZQCHzX2wY",
+    "sekiro": "https://www.youtube.com/watch?v=qvQCAYNNm6M",
+    "shangrila": "https://www.youtube.com/watch?v=OfrzeFDCKH8",
+    "sss": "https://www.youtube.com/watch?v=XDrusRjw_2A"
+  }
+}

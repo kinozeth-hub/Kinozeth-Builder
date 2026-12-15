@@ -1,0 +1,82 @@
+name: Build Kinozeth Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      storyboard:
+        description: "Storyboard JSON file to build"
+        required: true
+        default: "storyboard_ep2.json"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-liberation
+          python -m pip install --upgrade pip
+          pip install edge-tts yt-dlp
+
+      - name: Download source trailers from storyboard URLs
+        env:
+          STORYBOARD: ${{ github.event.inputs.storyboard }}
+        run: |
+          python - << 'EOF'
+          import json, os, subprocess
+
+          sb = os.environ["STORYBOARD"]
+          with open(sb, "r", encoding="utf-8") as f:
+              cfg = json.load(f)
+
+          sources = cfg.get("sources", {})
+          urls = cfg.get("urls", {})
+
+          for key, url in urls.items():
+              out_file = sources.get(key)
+              if not out_file or os.path.exists(out_file):
+                  continue
+              print(f"Downloading {key} -> {out_file} ...")
+              subprocess.run(
+                  [
+                      "yt-dlp",
+                      "-f", "bv*[height<=1080][ext=mp4]/mp4",
+                      "--no-playlist",
+                      "-o", out_file,
+                      url,
+                  ],
+                  check=True,
+              )
+          EOF
+
+      - name: Build final video & subtitles
+        run: |
+          python kinozeth_auto_builder.py "${{ github.event.inputs.storyboard }}"
+
+      - name: Upload video & SRT artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinozeth-output
+          path: |
+            *.mp4
+            *.srt
+            !Kinozeth_End_Screen.mp4
+            !opm_s3p2.mp4
+            !the_one_piece.mp4
+            !sakamoto_s2.mp4
+            !mashle_s3.mp4
+            !sekiro.mp4
+            !shangri_la_s3.mp4
+            !sss_revival.mp4
+          retention-days: 7

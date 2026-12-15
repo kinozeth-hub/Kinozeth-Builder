@@ -32,6 +32,7 @@ jobs:
       - name: Download source trailers from storyboard URLs
         env:
           STORYBOARD: ${{ github.event.inputs.storyboard }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           python - << 'EOF'
           import json, os, subprocess
@@ -43,21 +44,28 @@ jobs:
           sources = cfg.get("sources", {})
           urls = cfg.get("urls", {})
 
+          cookies_data = os.environ.get("YT_COOKIES", "").strip()
+          cookies_args = []
+          if cookies_data:
+              with open("yt_cookies.txt", "w", encoding="utf-8") as cf:
+                  cf.write(cookies_data)
+              cookies_args = ["--cookies", "yt_cookies.txt"]
+
           for key, url in urls.items():
               out_file = sources.get(key)
               if not out_file or os.path.exists(out_file):
                   continue
               print(f"Downloading {key} -> {out_file} ...")
-              subprocess.run(
-                  [
-                      "yt-dlp",
-                      "-f", "bv*[height<=1080][ext=mp4]/mp4",
-                      "--no-playlist",
-                      "-o", out_file,
-                      url,
-                  ],
-                  check=True,
-              )
+              cmd = [
+                  "yt-dlp",
+                  "--js-runtimes", "node",
+                  *cookies_args,
+                  "-f", "bv*[height<=1080][ext=mp4]/mp4",
+                  "--no-playlist",
+                  "-o", out_file,
+                  url,
+              ]
+              subprocess.run(cmd, check=True)
           EOF
 
       - name: Build final video & subtitles

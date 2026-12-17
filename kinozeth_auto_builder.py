@@ -23,14 +23,18 @@ Usage:
 """
 
 import asyncio
+import hashlib
 import json
 import math
 import os
+import random
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 try:
@@ -42,6 +46,76 @@ except ImportError:
 W, H = 1920, 1080
 FPS = 30
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+SCRIPT_DIR = Path(__file__).resolve().parent
+FONTS_DIR = SCRIPT_DIR / "assets" / "fonts"
+
+
+def prepare_cookies_file(tmp_dir: Path, base_dir: Path) -> str | None:
+    """Resolve YouTube cookies from YOUTUBE_COOKIES env var (GitHub Secret) or local cookies.txt."""
+    env_cookies = os.environ.get("YOUTUBE_COOKIES", "").strip()
+    if env_cookies:
+        cpath = tmp_dir / "yt_cookies.txt"
+        cpath.write_text(env_cookies + "\n", encoding="utf-8")
+        return str(cpath)
+    for cand in (base_dir / "cookies.txt", SCRIPT_DIR / "cookies.txt"):
+        if cand.is_file() and cand.stat().st_size > 50:
+            return str(cand)
+    return None
+
+
+def download_url_source(url: str, tmp_dir: Path, cookies_file: str | None) -> str:
+    """Auto-download a YouTube/web trailer URL in 1080p MP4 via yt-dlp (cached per URL)."""
+    h = hashlib.md5(url.encode("utf-8")).hexdigest()[:10]
+    out_mp4 = tmp_dir / f"yt_src_{h}.mp4"
+    if out_mp4.is_file() and out_mp4.stat().st_size > 100_000:
+        return str(out_mp4)
+
+    yt_dlp_bin = shutil.which("yt-dlp")
+    if not yt_dlp_bin:
+        print("ERROR: 'yt-dlp' not found in PATH (required for YouTube URL sources). Run: pip install yt-dlp")
+        sys.exit(1)
+
+    cmd = [
+        yt_dlp_bin,
+        "--no-playlist",
+        "-f", "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
+        "--merge-output-format", "mp4",
+        "-o", str(out_mp4),
+    ]
+    if cookies_file:
+        cmd += ["--cookies", cookies_file]
+    cmd.append(url)
+    print(f"  [YT-DLP] Downloading 1080p source: {url}")
+    run_cmd(cmd, desc=f"yt-dlp download ({url})")
+    return str(out_mp4)
+
+
+def fetch_ncs_bgm(mood: str, tmp_dir: Path) -> str | None:
+    """Auto-download a free copyright-safe mood-matched BGM track from ncs.io."""
+    q_map = {"hype": "epic", "dark": "dark", "emotional": "chill"}
+    q = q_map.get((mood or "hype").lower(), "energetic")
+    try:
+        req = urllib.request.Request(
+            f"https://ncs.io/music-search?q={urllib.parse.quote(q)}",
+            headers={"User-Agent": "Mozilla/5.0"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        mp3s = list(dict.fromkeys(re.findall(r"https://audio\.ncs\.io/[^\s\"']+\.mp3", html)))
+        if not mp3s:
+            return None
+        pool = mp3s[6:] if len(mp3s) > 10 else mp3s
+        chosen = random.choice(pool[:24])
+        out_mp3 = tmp_dir / f"ncs_bgm_{q}.mp3"
+        dl_req = urllib.request.Request(chosen, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(dl_req, timeout=25) as resp, open(out_mp3, "wb") as f:
+            f.write(resp.read())
+        if out_mp3.is_file() and out_mp3.stat().st_size > 80_000:
+            print(f"  [BGM] Auto-downloaded NCS track ({q}): {chosen.split('/')[-2]}")
+            return str(out_mp3)
+    except Exception as exc:
+        print(f"  [BGM] NCS.io fetch skipped: {exc}")
+    return None
 
 
 def run_cmd(cmd, desc=""):
@@ -216,15 +290,15 @@ def build_video_filter(effect: str, transition: str, duration: float, is_image: 
             if effect == "zoom_in":
                 vf = (
                     f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                    f"scale=w='trunc({W}*(1+0.12*min(1,t/{d_safe:.3f}))/2)*2':"
-                    f"h='trunc({H}*(1+0.12*min(1,t/{d_safe:.3f}))/2)*2':eval=frame,"
+                    f"scale=w='max({W},trunc({W}*(1+0.12*min(1,t/{d_safe:.3f}))/2)*2)':"
+                    f"h='max({H},trunc({H}*(1+0.12*min(1,t/{d_safe:.3f}))/2)*2)':eval=frame,"
                     f"crop={W}:{H}:(iw-{W})/2:(ih-{H})/2,fps={FPS}"
                 )
             elif effect == "zoom_out":
                 vf = (
                     f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                    f"scale=w='trunc({W}*(1.12-0.12*min(1,t/{d_safe:.3f}))/2)*2':"
-                    f"h='trunc({H}*(1.12-0.12*min(1,t/{d_safe:.3f}))/2)*2':eval=frame,"
+                    f"scale=w='max({W},trunc({W}*(1.12-0.12*min(1,t/{d_safe:.3f}))/2)*2)':"
+                    f"h='max({H},trunc({H}*(1.12-0.12*min(1,t/{d_safe:.3f}))/2)*2)':eval=frame,"
                     f"crop={W}:{H}:(iw-{W})/2:(ih-{H})/2,fps={FPS}"
                 )
             else:
@@ -322,6 +396,7 @@ def write_subtitles(timeline_entries, srt_path: str, ass_path: str, caption_unti
     srt_idx = 1
 
     accent_bgr = hex_to_ass_bgr(theme_color)
+    font_name = "Montserrat" if (FONTS_DIR / "Montserrat-ExtraBold.ttf").is_file() else "Arial Black"
     ass_header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -330,7 +405,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: HookCaption,Arial Black,68,&H00FFFFFF,{accent_bgr},&H0009090B,&H80000000,-1,0,0,0,100,100,1,0,1,5,3,2,120,120,110,1
+Style: HookCaption,{font_name},62,&H00FFFFFF,{accent_bgr},&H15000000,&HB0000000,-1,0,0,0,100,100,1.2,0,1,4.0,2.5,2,120,120,105,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -403,7 +478,7 @@ async def build_video(storyboard_path: str):
     out_mp4 = resolve_path(cfg.get("output_mp4", "Kinozeth_Final.mp4"))
     out_srt = resolve_path(cfg.get("output_srt", "Kinozeth_Subtitles.srt"))
 
-    sources = {k: resolve_path(v) for k, v in cfg.get("sources", {}).items()}
+    raw_sources = cfg.get("sources", {})
     scenes = cfg.get("scenes", [])
     if not scenes:
         print("ERROR: No scenes found in storyboard.json")
@@ -411,6 +486,20 @@ async def build_video(storyboard_path: str):
 
     with tempfile.TemporaryDirectory(prefix="kinozeth_build_") as tmp:
         tmp_dir = Path(tmp)
+        cookies_file = prepare_cookies_file(tmp_dir, base_dir)
+        sources = {}
+        for k, v in raw_sources.items():
+            vs = str(v or "").strip()
+            if vs.startswith(("http://", "https://")):
+                sources[k] = download_url_source(vs, tmp_dir, cookies_file)
+            else:
+                sources[k] = resolve_path(vs)
+
+        bgm_raw = str(cfg.get("bgm_path") or "").strip()
+        if bgm_raw.lower() == "auto" or bgm_raw.lower().startswith("ncs:"):
+            mood_arg = bgm_raw.split(":", 1)[1] if ":" in bgm_raw else "hype"
+            bgm_path = fetch_ncs_bgm(mood_arg, tmp_dir) or bgm_path
+
         segment_files = []
         timeline_entries = []
         cursor = 0.0
@@ -418,7 +507,13 @@ async def build_video(storyboard_path: str):
         print(f"[1/4] Generating narration & synced clips for {len(scenes)} scenes...")
         for idx, sc in enumerate(scenes, start=1):
             src_key = sc["source"]
-            src_file = sources.get(src_key) or resolve_path(src_key)
+            if src_key in sources:
+                src_file = sources[src_key]
+            elif str(src_key).startswith(("http://", "https://")):
+                src_file = download_url_source(str(src_key), tmp_dir, cookies_file)
+                sources[src_key] = src_file
+            else:
+                src_file = resolve_path(src_key)
             if not src_file or not os.path.exists(src_file):
                 print(f"ERROR: Scene {idx} source file not found: {src_key} ({src_file})")
                 sys.exit(1)
@@ -500,7 +595,11 @@ async def build_video(storyboard_path: str):
             input_idx += 1
 
         # Build filter_complex cleanly (run with cwd=tmp_dir so ass=hook_captions.ass needs no Windows drive escaping!)
-        v_chain = "[0:v]ass=hook_captions.ass"
+        if FONTS_DIR.is_dir() and any(FONTS_DIR.glob("*.ttf")):
+            fdir_esc = str(FONTS_DIR).replace("\\", "/").replace(":", "\\:")
+            v_chain = f"[0:v]ass=hook_captions.ass:fontsdir='{fdir_esc}'"
+        else:
+            v_chain = "[0:v]ass=hook_captions.ass"
         if show_progress_bar:
             bar_col = theme_color.lstrip("#")
             v_chain += f",drawbox=x=0:y=ih-6:w='iw*(t/{max(main_duration,0.1):.3f})':h=6:color=0x{bar_col}@0.92:t=fill"
@@ -519,14 +618,20 @@ async def build_video(storyboard_path: str):
         if bgm_idx is not None:
             fade_st = max(0.0, main_duration - 1.5)
             filter_parts.append(
-                f"[0:a]loudnorm=I=-14:TP=-1.5:LRA=11[vo];"
+                f"[0:a]highpass=f=80,equalizer=f=180:t=q:w=1.2:g=1.8,equalizer=f=3500:t=q:w=1.4:g=1.6,"
+                f"acompressor=threshold=-18dB:ratio=2.5:attack=15:release=160,asplit=2[vo_clean][vo_sc];"
                 f"[{bgm_idx}:a]atrim=0:{main_duration:.3f},asetpts=PTS-STARTPTS,"
-                f"volume={bgm_db:.1f}dB,afade=t=in:st=0:d=1.0,afade=t=out:st={fade_st:.3f}:d=1.5[bgm];"
-                f"[vo][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+                f"volume={bgm_db + 6.0:.1f}dB,afade=t=in:st=0:d=1.0,afade=t=out:st={fade_st:.3f}:d=1.5[bgm_raw];"
+                f"[bgm_raw][vo_sc]sidechaincompress=threshold=0.035:ratio=5.0:attack=25:release=320[bgm];"
+                f"[vo_clean][bgm]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
+                f"loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
             )
             audio_map = "[aout]"
         else:
-            filter_parts.append("[0:a]loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
+            filter_parts.append(
+                "[0:a]highpass=f=80,equalizer=f=180:t=q:w=1.2:g=1.8,equalizer=f=3500:t=q:w=1.4:g=1.6,"
+                "loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
+            )
             audio_map = "[aout]"
 
         cmd_polish = (
